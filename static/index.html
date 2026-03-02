@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdLens — Gaming Ad Creative Analyzer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Background canvas for particles -->
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="app-wrapper">
+
+    <!-- ── Header ── -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">Ad<span class="accent">Lens</span></span>
+      </div>
+      <p class="tagline">Decode gaming ad creatives with AI — CTA timing, aesthetics & strategy</p>
+    </header>
+
+    <!-- ── Upload Section ── -->
+    <section class="upload-section">
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-inner">
+          <div class="upload-icon" id="upload-icon">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M24 8L24 32M24 8L16 16M24 8L32 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M8 36H40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="upload-text" id="upload-text">
+            <p class="upload-primary">Drop your ad creative here</p>
+            <p class="upload-secondary">or <span class="upload-browse" id="upload-browse">browse files</span></p>
+            <p class="upload-hint">Supports images (JPG, PNG, GIF, WebP) and videos (MP4, MOV, WebM) · Max 200 MB</p>
+          </div>
+          <div class="upload-preview" id="upload-preview" style="display:none;">
+            <div class="preview-media-wrap" id="preview-media-wrap"></div>
+            <div class="preview-info">
+              <span class="preview-name" id="preview-name"></span>
+              <span class="preview-size" id="preview-size"></span>
+              <button class="btn-clear" id="btn-clear" title="Remove file">✕</button>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="file-input" accept="image/*,video/*" style="display:none;" />
+      </div>
+
+      <button class="btn-analyze" id="btn-analyze" disabled>
+        <span class="btn-analyze-icon">◈</span>
+        <span class="btn-analyze-text">Analyze Creative</span>
+      </button>
+    </section>
+
+    <!-- ── Loading State ── -->
+    <section class="loading-section" id="loading-section" style="display:none;">
+      <div class="loading-card">
+        <div class="loading-orb">
+          <div class="orb-ring"></div>
+          <div class="orb-ring orb-ring-2"></div>
+          <div class="orb-ring orb-ring-3"></div>
+          <span class="orb-icon">⬡</span>
+        </div>
+        <p class="loading-title">Analyzing your creative</p>
+        <p class="loading-status" id="loading-status">Uploading file...</p>
+        <div class="loading-steps">
+          <div class="step" id="step-upload">
+            <span class="step-dot"></span>
+            <span>Upload</span>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" id="step-process">
+            <span class="step-dot"></span>
+            <span>Process</span>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" id="step-analyze">
+            <span class="step-dot"></span>
+            <span>Analyze</span>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" id="step-done">
+            <span class="step-dot"></span>
+            <span>Done</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Results Section ── -->
+    <section class="results-section" id="results-section" style="display:none;">
+      <div class="results-header">
+        <h2 class="results-title">Analysis Results</h2>
+        <div class="results-actions">
+          <button class="btn-secondary" id="btn-export">Export JSON</button>
+          <button class="btn-secondary" id="btn-new">Analyze Another</button>
+        </div>
+      </div>
+
+      <!-- Key Moments Timeline (video only) -->
+      <div class="timeline-section" id="timeline-section" style="display:none;">
+        <div class="timeline-header">
+          <span class="card-icon">◑</span>
+          <h3>Key Moments Timeline</h3>
+          <span class="timeline-hint">Frames extracted at AI-identified moments</span>
+        </div>
+        <div class="timeline-track" id="timeline-track">
+          <!-- moment cards injected by JS -->
+        </div>
+      </div>
+
+      <!-- Summary Banner -->
+      <div class="summary-banner" id="summary-banner">
+        <div class="summary-badges" id="summary-badges"></div>
+        <p class="summary-text" id="summary-text"></p>
+      </div>
+
+      <!-- Scores Row -->
+      <div class="scores-row" id="scores-row">
+        <div class="score-card">
+          <div class="score-ring" id="ring-creativity">
+            <svg viewBox="0 0 80 80"><circle class="ring-bg" cx="40" cy="40" r="32"/><circle class="ring-fill ring-creativity" cx="40" cy="40" r="32" stroke-dasharray="201" stroke-dashoffset="201"/></svg>
+            <span class="score-value" id="val-creativity">—</span>
+          </div>
+          <span class="score-label">Creativity</span>
+        </div>
+        <div class="score-card">
+          <div class="score-ring" id="ring-clarity">
+            <svg viewBox="0 0 80 80"><circle class="ring-bg" cx="40" cy="40" r="32"/><circle class="ring-fill ring-clarity" cx="40" cy="40" r="32" stroke-dasharray="201" stroke-dashoffset="201"/></svg>
+            <span class="score-value" id="val-clarity">—</span>
+          </div>
+          <span class="score-label">Clarity</span>
+        </div>
+        <div class="score-card">
+          <div class="score-ring" id="ring-engagement">
+            <svg viewBox="0 0 80 80"><circle class="ring-bg" cx="40" cy="40" r="32"/><circle class="ring-fill ring-engagement" cx="40" cy="40" r="32" stroke-dasharray="201" stroke-dashoffset="201"/></svg>
+            <span class="score-value" id="val-engagement">—</span>
+          </div>
+          <span class="score-label">Engagement</span>
+        </div>
+      </div>
+
+      <!-- Main Grid -->
+      <div class="results-grid">
+
+        <!-- CTA Analysis -->
+        <div class="result-card card-cta">
+          <div class="card-header">
+            <span class="card-icon">◉</span>
+            <h3>CTA Analysis</h3>
+          </div>
+          <div class="card-body">
+            <div class="cta-main" id="cta-main"></div>
+            <div class="cta-timestamps" id="cta-timestamps" style="display:none;">
+              <p class="field-label">Timestamps</p>
+              <div class="timestamps-list" id="timestamps-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Creative Concept -->
+        <div class="result-card card-concept">
+          <div class="card-header">
+            <span class="card-icon">◈</span>
+            <h3>Creative Concept</h3>
+          </div>
+          <div class="card-body">
+            <p class="concept-text" id="concept-text"></p>
+            <div class="hook-box" id="hook-box"></div>
+            <div class="narrative-box" id="narrative-box"></div>
+          </div>
+        </div>
+
+        <!-- Aesthetic -->
+        <div class="result-card card-aesthetic">
+          <div class="card-header">
+            <span class="card-icon">◐</span>
+            <h3>Visual Aesthetic</h3>
+          </div>
+          <div class="card-body">
+            <div class="aesthetic-grid" id="aesthetic-grid"></div>
+          </div>
+        </div>
+
+        <!-- Audio / Music -->
+        <div class="result-card card-audio" id="card-audio" style="display:none;">
+          <div class="card-header">
+            <span class="card-icon">♫</span>
+            <h3>Audio & Music</h3>
+          </div>
+          <div class="card-body">
+            <div class="audio-grid" id="audio-grid"></div>
+          </div>
+        </div>
+
+        <!-- Target & Strategy -->
+        <div class="result-card card-strategy">
+          <div class="card-header">
+            <span class="card-icon">◎</span>
+            <h3>Target & Strategy</h3>
+          </div>
+          <div class="card-body">
+            <div class="strategy-grid" id="strategy-grid"></div>
+          </div>
+        </div>
+
+        <!-- Key Messages -->
+        <div class="result-card card-messages">
+          <div class="card-header">
+            <span class="card-icon">◆</span>
+            <h3>Key Messages</h3>
+          </div>
+          <div class="card-body">
+            <ul class="messages-list" id="messages-list"></ul>
+          </div>
+        </div>
+
+      </div><!-- /.results-grid -->
+    </section><!-- /#results-section -->
+
+    <!-- ── Error Toast ── -->
+    <div class="error-toast" id="error-toast" style="display:none;">
+      <span class="error-icon">⚠</span>
+      <span class="error-msg" id="error-msg"></span>
+      <button class="error-close" id="error-close">✕</button>
+    </div>
+
+  </div><!-- /.app-wrapper -->
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
